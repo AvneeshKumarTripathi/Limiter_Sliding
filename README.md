@@ -55,3 +55,4 @@ The project typically implements: register, login, token generation/verification
 - I can add a `start` script and a `dev` script using `nodemon`, and generate example curl requests for the API if you want.
 
 "# user-auth-redis" 
+"# user-auth-redis" 
