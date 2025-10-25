@@ -1,12 +1,13 @@
 // redisClient.js
 import { createClient } from "redis";
-
+const url_Radis =process.env.REDIS_URL;
+const password_Radis =process.env.PASS;
 // Create a Redis client
 const redisClient = createClient({
   username: "default", // Redis username
-  password: "NoQFF0EjiN3SgqHucAtckHAs4mRlSlkm", // Redis password
+  password: password_Radis, // Redis password
   socket: {
-    host: "redis-19722.c8.us-east-1-2.ec2.redns.redis-cloud.com", // Redis host
+    host: url_Radis, // Redis host
     port: 19722, // Redis port
   },
 });
