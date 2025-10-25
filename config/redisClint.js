@@ -2,13 +2,14 @@
 import { createClient } from "redis";
 const url_Radis =process.env.REDIS_URL;
 const password_Radis =process.env.PASS;
+const redis_port = process.env.REDIS_PORT ;
 // Create a Redis client
 const redisClient = createClient({
   username: "default", // Redis username
   password: password_Radis, // Redis password
   socket: {
     host: url_Radis, // Redis host
-    port: 19722, // Redis port
+    port: redis_port, // Redis port
   },
 });
 
