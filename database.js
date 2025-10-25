@@ -1,7 +1,4 @@
-import express from "express";
 import mongoose from "mongoose";
-import { Schema } from "mongoose"; 
-
 async function main() {
     try {
         await mongoose.connect(process.env.DB_URL); 
