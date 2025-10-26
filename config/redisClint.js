@@ -1,4 +1,3 @@
-// redisClient.js
 import { createClient } from "redis";
 const url_Radis =process.env.REDIS_URL;
 const password_Radis =process.env.PASS;

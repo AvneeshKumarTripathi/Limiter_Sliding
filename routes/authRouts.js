@@ -40,12 +40,8 @@ router.post("/logout", async (req, res) => {
 
     const decoded = jwt.decode(token);
     // 
-    let expiresIn = decoded?.exp
-      ? decoded.exp - Math.floor(Date.now() / 1000)
-      : 3600; // default 1 hour
-
+    let expiresIn = decoded?.exp ? decoded.exp - Math.floor(Date.now() / 1000): 3600; // default 1 hour
     if (expiresIn <= 0) expiresIn = 1; // minimum 1 second to avoid Redis error
-
     // Blacklist the token in Redis
     await redisClient.set(`bl_${token}`, "blacklisted", { EX: expiresIn });
 

@@ -1,9 +1,9 @@
-import jwt from "jsonwebtoken";
 import {  redisClient } from "../config/redisClint.js";
 
 const rateLimiter    = async (req, res, next) => {
    try{
     const ip = req.ip;
+    console.log("IP Address:", ip);
     const requests = await redisClient.incr(ip);
     if (requests === 1) {
       await redisClient.expire(ip, 60); // Set TTL of 60 seconds

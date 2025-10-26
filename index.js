@@ -5,13 +5,15 @@ import dotenv from "dotenv";
 import authRoutes from "./routes/authRouts.js";
  import { connectRedis } from "./config/redisClint.js"; 
 import rateLimiter from "./middleware/rateLimiter.js";
+import rateLimiterSlidingWindow from "./middleware/rateLimiterSlidingWindow.js";
 dotenv.config();
 
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
 
-app.use(rateLimiter);
+//app.use(rateLimiter);
+app.use(rateLimiterSlidingWindow);
 app.use("/auth", authRoutes);
 
 
