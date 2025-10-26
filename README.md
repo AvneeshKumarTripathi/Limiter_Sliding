@@ -1,33 +1,34 @@
-# user-auth (rate-limited)
+# Rate limiter examples (fixed & sliding window)
 
-This folder contains a Node/Express-based user-auth example with Redis-driven features and a lightweight rate-limiter middleware.
+This folder demonstrates rate-limiting middleware for Express using Redis as a backing store. It contains two implementations:
 
-Summary of what's special in Day28
-- Redis-backed utilities: the project uses Redis (see `config/redisClint.js`) for token blacklisting and rate limiting.
-- Rate limiter middleware: `middleware/rateLimiter.js` implements a per-IP counter stored in Redis (10 requests per 60 seconds default).
+- `middleware/rateLimiter.js` — fixed window counter using Redis INCR/EXPIRE (10 requests / 60s by default).
+- `middleware/rateLimiterSlidingWindow.js` — sliding-window implementation using a Redis sorted set (zAdd/zCard + zRemRangeByScore).
 
-Quick start (Windows cmd.exe)
+Purpose: make it easy to try different rate limiting strategies locally and to attach a limiter to specific endpoints (login, register, etc.).
 
-1. Install dependencies in this project folder:
+Quick setup (Windows cmd.exe)
+
+1. Install dependencies:
 
 ```bash
-cd Webdev\Day28
+cd Webdev\Day30
 npm install
 ```
 
 2. Environment variables
 
-This project expects a `.env` file with at least the same variables used elsewhere in the repo (MongoDB, JWT secret, port). Example minimal variables:
+Create or update `.env` in this folder. Minimal example:
 
 ```
+PORT=3000
 DB_URL=your-mongodb-connection-string
 SECRET_KEY=your-jwt-secret
-PORT=3000
-# Optional: add Redis credentials here instead of hardcoding
-REDIS_HOST=...
-REDIS_PORT=...
-REDIS_USERNAME=...
-REDIS_PASSWORD=...
+# Redis (recommended to put credentials here instead of inline in code)
+REDIS_HOST=your-redis-host
+REDIS_PORT=6379
+REDIS_USERNAME=default
+REDIS_PASSWORD=your-redis-password
 ```
 
 3. Start the server
@@ -36,7 +37,7 @@ REDIS_PASSWORD=...
 node index.js
 ```
 
-Tip: add convenience scripts to `package.json`:
+Useful scripts (add to `package.json`):
 
 ```json
 "scripts": {
@@ -45,47 +46,47 @@ Tip: add convenience scripts to `package.json`:
 }
 ```
 
-Key files
-- `index.js` — application entry point (may be in this folder; if missing, see parent folders)
-- `config/redisClint.js` — Redis client and connect helper (currently contains inline credentials; move them to `.env` for safety)
-- `middleware/rateLimiter.js` — per-IP rate limiting middleware (uses Redis INCR/EXPIRE)
-- `routes/` — route handlers (auth routes expected similar to other days)
+Key files & folders
 
-Rate limiter details
-- Behavior: increments a counter per `req.ip` using Redis INCR. First request sets TTL to 60s. If requests > 10 within the window, response is HTTP 429.
-- Configurable knobs:
-  - Window length: change the `expire(ip, 60)` TTL value in `middleware/rateLimiter.js`.
-  - Max requests: change the numeric threshold `if (requests > 10)`.
-- Usage example (attach to a route):
+- `index.js` — server entry (wires routes and (optionally) Redis connection)
+- `config/redisClint.js` — Redis client and connect helper (move credentials to `.env` for safety)
+- `middleware/` — contains `rateLimiter.js` and `rateLimiterSlidingWindow.js` (and other auth utilities)
+- `routes/` — route handlers to which you can attach the limiters
+- `modules/` — models and helpers (user schema, etc.)
+
+How to use the middlewares
+
+Attach either limiter to any route. Example:
 
 ```javascript
 import rateLimiter from './middleware/rateLimiter.js';
-import express from 'express';
+import slidingLimiter from './middleware/rateLimiterSlidingWindow.js';
 
-const router = express.Router();
-
-router.post('/login', rateLimiter, loginHandler);
+router.post('/login', rateLimiter, loginHandler); // fixed-window
+router.post('/register', slidingLimiter, registerHandler); // sliding-window
 ```
 
-Security note
-- `config/redisClint.js` currently contains hardcoded Redis credentials. Move these to environment variables (recommended keys above) and update `redisClint.js` to read from `process.env` to avoid committing secrets.
+Behavior summary
 
-Troubleshooting
-- Redis connection failures: check credentials and that Redis allows connections from your IP. Use `connectRedis()` on startup to initialize the connection.
-- Rate limiter returns 429 too early: verify that Redis TTL and counting are functioning and that the same client IP is being observed (behind proxies you may need to trust proxy headers and use `req.ip` properly).
+- Fixed window (`rateLimiter.js`): increments a simple counter per IP and sets an expiry. Quick and efficient but can have spikes at window boundaries.
+- Sliding window (`rateLimiterSlidingWindow.js`): stores timestamps in a sorted set and removes entries outside the current window; more accurate but slightly heavier.
 
-Example curl usage (if auth endpoints exist)
+Testing the rate limiter (curl)
 
-Register (example):
+1) Rapidly call a protected endpoint and observe 429 responses when the threshold is exceeded. Example (assumes `/auth/login` exists):
 
 ```bash
-curl -X POST http://localhost:3000/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Alice","email":"alice@example.com","password":"secret123"}' \
-  -c cookiejar.txt
+for i in {1..15}; do curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:3000/auth/login -d '{}' ; done
 ```
 
-If you'd like, I can:
-- Add `start`/`dev` scripts to `Webdev/Day28/package.json`.
-- Move Redis credentials into `.env` and update `config/redisClint.js` to read env vars.
-- Add a short code snippet demonstrating how to wire `connectRedis()` in `index.js` and enable the rate limiter on specific routes.
+On Windows `cmd.exe` use a PowerShell loop or call curl repeatedly.
+
+Security & cleanup notes
+
+- `config/redisClint.js` may contain inline credentials; move them to `.env` to avoid leaking secrets.
+- When using Redis sorted sets for sliding windows, `zRemRangeByScore` is used to trim old entries — ensure the TTL/expiry logic matches your window size.
+
+Want me to do this for you?
+- I can add `start`/`dev` scripts to `Webdev/Day30/package.json`.
+- I can refactor `config/redisClint.js` to read credentials from `.env` and remove inline secrets.
+- I can update `index.js` to call `connectRedis()` on startup and demonstrate wiring the sliding-window limiter on login/register routes.
